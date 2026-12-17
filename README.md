@@ -1,118 +1,41 @@
-# Quora Duplicate Question Pairs – NLP & Machine Learning
+# Quora Question Pairs: Duplicate Question Detection
 
-## Project Overview
+Predicts whether two Quora questions ask the same thing, using the [Quora Question Pairs](https://www.kaggle.com/competitions/quora-question-pairs) data (404,290 pairs).
 
-This project aims to identify whether two questions on Quora are semantically similar or duplicates using Natural Language Processing (NLP) and Machine Learning techniques.
+## Approach
 
-The model analyzes pairs of questions, extracts meaningful textual and numerical features, and predicts whether the questions have the same intent.
-
-## Dataset
-
-- **Dataset:** Quora Question Pairs
-- **Source:** [Kaggle – Quora Question Pairs](https://www.kaggle.com/c/quora-question-pairs)
-- **Target variable:** `is_duplicate`
-  - `1` – Duplicate questions
-  - `0` – Non-duplicate questions
-- A sample of 30,000 records was used for model development.
-
-## Technologies Used
-
-- Python
-- NumPy and Pandas
-- Matplotlib and Seaborn
-- NLTK
-- Gensim
-- Scikit-learn
-- XGBoost
-- FuzzyWuzzy
-- Word2Vec
-
-## Project Workflow
-
-### 1. Data Exploration and Preprocessing
-- Performed exploratory data analysis (EDA).
-- Examined missing values, duplicate records, and class distribution.
-- Cleaned and normalized questions by handling special characters, numbers, and text formatting.
-- Applied text preprocessing to both questions.
-
-### 2. Feature Engineering
-
-Extracted several features to measure the similarity between question pairs:
-
-- Number of words in each question.
-- Number of common words.
-- Total words and word-sharing ratio.
-- Character lengths of questions.
-- Stop-word-based similarity features.
-- Absolute length difference and average length.
-- Longest common substring ratio.
-- Fuzzy matching features such as QRatio, Partial Ratio, Token Sort Ratio, and Token Set Ratio.
-
-### 3. Word Embeddings
-
-- Trained a custom Word2Vec model using Gensim.
-- Generated 200-dimensional word embeddings.
-- Represented each question using the average of its word vectors.
-- Combined the resulting question embeddings with engineered numerical features.
-
-### 4. Model Training
-
-Trained and evaluated the following classification algorithms:
-
-- Logistic Regression
-- Random Forest Classifier
-- XGBoost Classifier
-
-Used an 80:20 train-test split for model evaluation.
+1. Clean the text (symbols, numbers, contractions, HTML, punctuation).
+2. Build 22 features: basic counts, token overlap, length and fuzzy matching.
+3. Average 200-dimension Word2Vec vectors for each question.
+4. Train on the 422 inputs with an 80/20 split (`random_state=2`).
 
 ## Results
 
-| Model | Accuracy |
-|---|---:|
-| Logistic Regression | 72.80% |
-| Random Forest | 77.47% |
+| Model | Test accuracy | F1 (duplicates) |
+|---|---|---|
+| Baseline (always "not duplicate") | 63.25% | 0.00 |
+| Logistic Regression | 73.81% | 0.62 |
+| Neural network (final epoch) | 80.41% | not measured |
+| **XGBoost** | **82.08%** | **0.76** |
 
-The XGBoost model was also evaluated using a confusion matrix.
+## Setup
 
-## How to Run the Project
+Accept the competition rules on Kaggle, then:
 
-1. Clone the repository:
+```bash
+pip install kagglehub numpy pandas seaborn matplotlib beautifulsoup4 nltk distance fuzzywuzzy gensim scikit-learn xgboost tensorflow tqdm jupyter
+jupyter notebook
+```
 
-   ```bash
-   git clone https://github.com/shagunnagpal1410/QuoraDuplicateQuestions.git
-   ```
+XGBoost uses `device="cuda"`, which needs a GPU. Remove that argument to run on CPU. The data path is set for Google Colab; change it if you run elsewhere.
 
-2. Navigate to the project directory:
+## Usage
 
-   ```bash
-   cd QuoraDuplicateQuestions
-   ```
+After training, `predict(q1, q2)` uses the neural network and `predict2(q1, q2)` uses XGBoost. `1` means duplicate.
 
-3. Install the required libraries:
+## Limitations
 
-   ```bash
-   pip install numpy pandas matplotlib seaborn nltk gensim scikit-learn xgboost fuzzywuzzy python-Levenshtein kagglehub
-   ```
-
-4. Open the Jupyter Notebook:
-
-   ```bash
-   jupyter notebook
-   ```
-
-5. Open `quoraquestionpairs.ipynb` and execute the cells.
-
-**Note:** The notebook downloads the dataset through KaggleHub. You need to configure Kaggle authentication and accept the competition's dataset terms before downloading it.
-
-## Future Improvements
-
-- Experiment with TF-IDF and other text representation techniques.
-- Explore advanced sentence embeddings and transformer-based models.
-- Tune model hyperparameters to improve classification performance.
-- Experiment with deep learning architectures for semantic similarity detection.
-
----
-
-**Author:** Shagun Nagpal
-
-[GitHub Profile](https://github.com/shagunnagpal1410)
+- Word order is weakly captured: "Delhi to Mumbai" and "Mumbai to Delhi" are predicted as duplicates.
+- "Learn Python" and "learn Java" are also predicted as duplicates.
+- Word2Vec is trained on all questions, including test ones, so scores may be optimistic.
+- The neural network uses the test set as validation data.
